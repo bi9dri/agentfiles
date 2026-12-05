@@ -1,0 +1,32 @@
+{
+  "upstream": "https://github.com/cursor/plugins",
+  "pluginVersion": "0.15.51",
+  "upstreamCommit": "a19705b938adff9da71d626b13e8c7901370f8ef",
+  "syncedSkills": [
+    "poteto-mode",
+    "interrogate",
+    "no-comments",
+    "unslop",
+    "architect",
+    "arena",
+    "swarm",
+    "show-me-your-work",
+    "correct",
+    "no-prose",
+    "reflect",
+    "create-verification-skill",
+    "maintain-verification-skill",
+    "create-formal-verification-skill",
+    "maintain-formal-verification-skill",
+    "blast-radius",
+    "why",
+    "ketchup",
+    "figure-it-out",
+    "benchmark-checklist"
+  ],
+  "bundledPrinciplesCount": 24,
+  "bundledAgents": [
+    "skills/poteto-mode/agents/poteto-agent.md",
+    "skills/no-comments/agents/comment-sicko.md"
+  ]
+}
