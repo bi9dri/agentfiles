@@ -1,11 +1,16 @@
 # agentfiles
 
-AI コーディングエージェント向けの個人グローバルルールと自作スキルの正本リポジトリ。
+AI コーディングエージェント向けの個人グローバルルール・自作スキル・Antigravity 向け [pstack](https://github.com/cursor/plugins/tree/main/pstack) 同期構成の正本リポジトリ。
 
 ## 構成
 
 - `rules/AGENTS.md`: 全エージェント共通のグローバルルール
-- `skills/<skill-name>/SKILL.md`: 自作スキル（Agent Skills 標準レイアウト）
+- `harness/antigravity.md`: `pstack` スキルの Cursor 語彙を Antigravity のツール・`git worktree`・サブエージェントへ読み替えるランタイム対応表
+- `harness/pstack-sync.json`: 同期済み `pstack` バージョン・コミット・対象スキル一覧
+- `scripts/sync-pstack.mjs`: 上流 `cursor/plugins/pstack` から選定スキルを取り込み、アダプター参照・24 原則・サブエージェント定義を同梱する同期スクリプト（`--check` 検証対応）
+- `skills/<skill-name>/SKILL.md`: Agent Skills 標準レイアウトのスキル群
+  - **自作スキル**: `deslop`（PR 前の過剰設計・制作痕跡・暗黙前提・テスト品質清掃、`pstack` の `/deslop` 枠を兼ねる）、`code-upkeep`、`deps-followup`
+  - **pstack 同期スキル（20 スキル）**: `poteto-mode`（22 Playbooks・24 原則・`worker.md`・`worktree-audit.sh` 同梱）、`interrogate`、`no-comments`（`comment-sicko` 同梱）、`unslop`、`architect`、`arena`、`swarm`、`show-me-your-work`、`correct`、`no-prose`、`reflect`、`create-verification-skill`、`maintain-verification-skill`、`create-formal-verification-skill`、`maintain-formal-verification-skill`、`blast-radius`、`why`、`ketchup`、`figure-it-out`、`benchmark-checklist`
 
 ## 導入・復元
 
@@ -14,10 +19,8 @@ AI コーディングエージェント向けの個人グローバルルール�
 [skills CLI](https://github.com/vercel-labs/skills) を使ってグローバル導入します。
 
 ```bash
-# 自作スキル（このリポジトリ。一覧確認は --list）
 npx skills add bi9dri/agentfiles -g
 
-# 外部由来スキル
 npx skills add GoogleChrome/modern-web-guidance -g
 npx skills add vercel-labs/agent-skills --skill react-best-practices -g
 npx skills add cloudflare/skills --skill wrangler --skill workers-best-practices -g
@@ -26,3 +29,13 @@ npx skills add cloudflare/skills --skill wrangler --skill workers-best-practices
 ### グローバルルール
 
 `rules/AGENTS.md` を利用するエージェントのグローバルルール配置先へ配置（コピーまたはシンボリックリンク）します。
+
+## pstack の上流同期と検証
+
+```bash
+node --test scripts/sync-pstack.test.mjs
+node scripts/sync-pstack.mjs
+node scripts/sync-pstack.mjs --check
+```
+
+ローカルにチェックアウト済みの `pstack` ディレクトリから同期・検証する場合は `--source <path-to-pstack>` を指定できます。
