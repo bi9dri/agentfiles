@@ -17,19 +17,22 @@ AI コーディングエージェント向けの個人グローバルルール�
 
 ### Antigravity（プラグイン同期）
 
-ローカルに clone したこのリポジトリを `~/.gemini/config/plugins/agentfiles` へリンクすることで、`rules/AGENTS.md` と `skills/` を一括でグローバル適用し、`git pull` / `git push` で GitHub と同期できます。マシン固有のルールは `~/.gemini/config/AGENTS.md` に残して併用できます。
+ローカルに clone したこのリポジトリを `~/.gemini/config/plugins.json` に登録することで、`rules/AGENTS.md` と `skills/` を一括でグローバル適用し、`git pull` / `git push` で GitHub と同期できます。マシン固有のルールは `~/.gemini/config/AGENTS.md` に残して併用できます。
 
-**Windows (PowerShell — 管理者権限不要のジャンクション):**
+`~/.gemini/config/plugins.json`（`path` には `agentfiles` の親ディレクトリの絶対パスを指定）:
 
-```powershell
-New-Item -ItemType Junction -Path "$HOME\.gemini\config\plugins\agentfiles" -Target "<path-to-agentfiles>"
+```json
+{
+  "entries": [
+    {
+      "path": "C:/Users/<user>/go/src/github.com/bi9dri",
+      "include_only": ["agentfiles"]
+    }
+  ]
+}
 ```
 
-**macOS / Linux:**
-
-```bash
-ln -s "<path-to-agentfiles>" "$HOME/.gemini/config/plugins/agentfiles"
-```
+※ Windows 環境では Directory Junction (`mklink /J`) や `~/` 表記が Antigravity GUI App の Language Server に認識されないため、`plugins.json` に絶対パス（スラッシュ区切り）を記述してください。
 
 ### その他のエージェント（スキル単体導入）
 
