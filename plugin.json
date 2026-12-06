@@ -1,0 +1,11 @@
+{
+  "name": "agentfiles",
+  "displayName": "agentfiles",
+  "description": "Personal global rules, custom skills, and Antigravity-adapted pstack skills.",
+  "version": "1.0.0",
+  "author": "bi9dri",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bi9dri/agentfiles"
+  }
+}

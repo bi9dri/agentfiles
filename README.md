@@ -4,6 +4,7 @@ AI コーディングエージェント向けの個人グローバルルール�
 
 ## 構成
 
+- `plugin.json`: Antigravity ネイティブプラグインのマニフェスト（`rules/AGENTS.md` と `skills/` を一括ロード）
 - `rules/AGENTS.md`: 全エージェント共通のグローバルルール
 - `harness/antigravity.md`: `pstack` スキルの Cursor 語彙を Antigravity のツール・`git worktree`・サブエージェントへ読み替えるランタイム対応表
 - `harness/pstack-sync.json`: 同期済み `pstack` バージョン・コミット・対象スキル一覧
@@ -14,7 +15,23 @@ AI コーディングエージェント向けの個人グローバルルール�
 
 ## 導入・復元
 
-### スキル
+### Antigravity（プラグイン同期）
+
+ローカルに clone したこのリポジトリを `~/.gemini/config/plugins/agentfiles` へリンクすることで、`rules/AGENTS.md` と `skills/` を一括でグローバル適用し、`git pull` / `git push` で GitHub と同期できます。マシン固有のルールは `~/.gemini/config/AGENTS.md` に残して併用できます。
+
+**Windows (PowerShell — 管理者権限不要のジャンクション):**
+
+```powershell
+New-Item -ItemType Junction -Path "$HOME\.gemini\config\plugins\agentfiles" -Target "<path-to-agentfiles>"
+```
+
+**macOS / Linux:**
+
+```bash
+ln -s "<path-to-agentfiles>" "$HOME/.gemini/config/plugins/agentfiles"
+```
+
+### その他のエージェント（スキル単体導入）
 
 [skills CLI](https://github.com/vercel-labs/skills) を使ってグローバル導入します。
 
