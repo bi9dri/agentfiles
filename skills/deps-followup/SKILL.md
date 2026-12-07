@@ -35,6 +35,7 @@ Renovate 等の自動更新ツールが開いた PR や直近マージされた�
    - `gh pr view <num> --repo <owner/repo> --json body,title,headRefName` で内容を確認する。
    - `gh run list --repo <owner/repo> --branch <headRefName>` で失敗している CI ログを確認する。
    - 破壊的変更（API 変更・型変更・削除されたオプション等）が原因であれば、その `renovate/*` ブランチをチェックアウトしてコードを新 API に適合させ、テストと CI を通して push する。
+   - ツールチェーンがバンドルする依存と、Renovate 対象外（`enabled: false`）で個別ピン留めしている関連パッケージのバージョン不一致（例: `vite-plus` 更新でバンドルされた `vitest` が上がり、`@vitest/coverage-v8` が旧バージョンのまま残って `vp test` が起動エラーになる）が原因であれば、リリース経過日数（7 日ルール等）を確認したうえで該当パッケージをバンドル版に合わせてピン留め更新し、`pnpm-lock.yaml` を再生成して同じ `renovate/*` ブランチへ push する。
    - 既に親パッケージが更新されて不要になった `overrides` 等に対する不整合な PR であれば、`package.json` 側の `overrides` 整理を別 PR で行う。
 
 ---
