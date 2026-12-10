@@ -206,3 +206,24 @@ test("syncPstack fails when harness/antigravity.md misses a Cursor term used by 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("syncPstack keeps existing manifest untouched when rendered skills have no drift", () => {
+  const root = mkdtempSync(join(tmpdir(), "sync-pstack-noop-"));
+  try {
+    const sourceDir = join(root, "upstream");
+    const repoDir = join(root, "repo");
+    buildMinimalPstackSource(sourceDir);
+    writeFile(repoDir, "harness/antigravity.md", buildCompleteAdapterText());
+
+    syncPstack({ sourceDir, repoDir, checkOnly: false });
+    const manifestPath = join(repoDir, "harness/pstack-sync.json");
+    const sentinelManifest = `${JSON.stringify({ upstreamCommit: "old-commit" }, null, 2)}\n`;
+    writeFileSync(manifestPath, sentinelManifest, "utf8");
+
+    const second = syncPstack({ sourceDir, repoDir, checkOnly: false });
+    assert.deepEqual(second.drifted, []);
+    assert.equal(readFileSync(manifestPath, "utf8"), sentinelManifest);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

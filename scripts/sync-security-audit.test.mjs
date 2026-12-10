@@ -119,3 +119,23 @@ test("syncSecurityAudit throws when source directory lacks skills/security-audit
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("syncSecurityAudit keeps existing manifest untouched when rendered skill files have no drift", () => {
+  const root = mkdtempSync(join(tmpdir(), "sync-security-audit-noop-"));
+  try {
+    const sourceDir = join(root, "upstream");
+    const repoDir = join(root, "repo");
+    buildMinimalSecurityAuditSource(sourceDir);
+
+    syncSecurityAudit({ sourceDir, repoDir, checkOnly: false });
+    const manifestPath = join(repoDir, "harness/security-audit-sync.json");
+    const sentinelManifest = `${JSON.stringify({ upstreamCommit: "old-commit" }, null, 2)}\n`;
+    writeFileSync(manifestPath, sentinelManifest, "utf8");
+
+    const second = syncSecurityAudit({ sourceDir, repoDir, checkOnly: false });
+    assert.deepEqual(second.drifted, []);
+    assert.equal(readFileSync(manifestPath, "utf8"), sentinelManifest);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

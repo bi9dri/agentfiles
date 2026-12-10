@@ -332,6 +332,11 @@ export function syncPstack({ sourceDir, repoDir, checkOnly = false }) {
     return { drifted, syncManifest };
   }
 
+  const manifestPath = join(repoDir, "harness/pstack-sync.json");
+  if (drifted.length === 0 && existsSync(manifestPath)) {
+    return { drifted: [], syncManifest };
+  }
+
   for (const skill of SYNCED_SKILLS) {
     rmSync(join(repoDir, "skills", skill), { recursive: true, force: true });
   }
@@ -343,7 +348,6 @@ export function syncPstack({ sourceDir, repoDir, checkOnly = false }) {
     chmodSync(destPath, entry.executable ? 0o755 : 0o644);
   }
 
-  const manifestPath = join(repoDir, "harness/pstack-sync.json");
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, `${JSON.stringify(syncManifest, null, 2)}\n`, "utf8");
 

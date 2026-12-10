@@ -128,6 +128,11 @@ export function syncSecurityAudit({ sourceDir, repoDir, checkOnly = false }) {
     return { drifted, syncManifest };
   }
 
+  const manifestPath = join(repoDir, "harness/security-audit-sync.json");
+  if (drifted.length === 0 && existsSync(manifestPath)) {
+    return { drifted: [], syncManifest };
+  }
+
   rmSync(join(repoDir, "skills", SKILL_NAME), { recursive: true, force: true });
 
   for (const [relPath, entry] of rendered) {
@@ -137,7 +142,6 @@ export function syncSecurityAudit({ sourceDir, repoDir, checkOnly = false }) {
     chmodSync(destPath, entry.executable ? 0o755 : 0o644);
   }
 
-  const manifestPath = join(repoDir, "harness/security-audit-sync.json");
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, `${JSON.stringify(syncManifest, null, 2)}\n`, "utf8");
 
