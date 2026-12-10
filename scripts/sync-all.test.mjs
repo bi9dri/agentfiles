@@ -85,5 +85,6 @@ test("buildSyncPrBody includes upstream commits, versions, and changed skill nam
   assert.match(body, /aaaaaaa/);
   assert.match(body, /poteto-mode/);
   assert.match(body, /security-audit/);
+  assert.match(body, /https:\/\/github\.com\/bi9dri\/agentfiles\/compare\/main\.\.\.chore\/sync-upstream\?expand=1/);
   assert.match(body, /sync-all\.mjs --diff-installed/);
 });

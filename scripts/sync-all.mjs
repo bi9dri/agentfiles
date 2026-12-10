@@ -111,6 +111,7 @@ export function buildSyncPrBody({ pstackManifest, securityAuditManifest, changed
     "",
     `- **pstack**: v${pstackManifest?.pluginVersion ?? "unknown"} (\`${pstackCommit}\`, ${pstackManifest?.syncedSkills?.length ?? 0} skills)`,
     `- **security-audit**: \`${secAuditCommit}\` (${securityAuditManifest?.fileCount ?? 0} files)`,
+    `- **Review & Create PR**: https://github.com/bi9dri/agentfiles/compare/main...chore/sync-upstream?expand=1`,
     "",
     "### Changed Skills",
     ...(changedSkills.length > 0 ? changedSkills.map((name) => `- \`${name}\``) : ["- (metadata / non-skill files only)"]),
