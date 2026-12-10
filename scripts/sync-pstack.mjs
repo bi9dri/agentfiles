@@ -12,7 +12,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 export const UPSTREAM_REPO = "https://github.com/cursor/plugins.git";
 export const UPSTREAM_GITHUB_BASE = "https://github.com/cursor/plugins";
@@ -381,7 +380,7 @@ function parseCliArgs(argv) {
 
 function runCli() {
   const { sourceDir: explicitSource, checkOnly } = parseCliArgs(process.argv.slice(2));
-  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  const scriptDir = import.meta.dirname;
   const repoDir = resolve(scriptDir, "..");
 
   let tempRoot = null;
@@ -413,6 +412,6 @@ function runCli() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   runCli();
 }
