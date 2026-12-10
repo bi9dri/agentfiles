@@ -11,8 +11,8 @@ AI コーディングエージェント向けの個人グローバルルール�
 - `harness/security-audit-sync.json`: 同期済み `cloudflare/security-audit-skill` コミット・ファイル数
 - `scripts/sync-pstack.mjs`: 上流 `cursor/plugins/pstack` から選定スキルを取り込み、アダプター参照・24 原則・サブエージェント定義を同梱する同期スクリプト（`--check` 検証対応）
 - `scripts/sync-security-audit.mjs`: 上流 `cloudflare/security-audit-skill` から `security-audit` を取り込み、明示呼び出し専用（`disable-model-invocation: true`・極短 `description`）へ変換して同期するスクリプト（`--check` 検証対応）
-- `scripts/sync-all.mjs`: 全上流スキルの一括同期・検証・`~/.gemini/skills` との差分チェック（`--diff-installed`）・同期 PR 本文生成を行うオーケストレーター
-- `.github/workflows/sync-upstream.yml`: 毎日 06:00 JST に上流更新をチェックし、差分があれば `chore/sync-upstream` ブランチへ push してローリング Issue（1 クリック PR 作成リンク付き）で通知するワークフロー（`can_approve_pull_request_reviews: false` のまま動作）
+- `scripts/sync-all.mjs`: 全上流スキルの一括同期・検証・`~/.gemini/skills` との差分チェック（`--diff-installed`）を行うオーケストレーター
+- `hooks.json` / `scripts/session-start-check.mjs`: Antigravity の `SessionStart` Hook。セッション開始時に `agentfiles` の `origin/main` 同期状態と、同期済みであれば `pstack` / `security-audit` の上流更新有無を軽量チェックし、更新があるときだけ `user_markdown` で通知（モデルコンテキスト消費ゼロ・6 時間キャッシュ付き）
 - `skills/<skill-name>/SKILL.md`: Agent Skills 標準レイアウトのスキル群
   - **自作スキル**: `deslop`（PR 前の過剰設計・制作痕跡・暗黙前提・テスト品質清掃、`pstack` の `/deslop` 枠を兼ねる）、`code-upkeep`、`deps-followup`
   - **pstack 同期スキル（20 スキル）**: `poteto-mode`（22 Playbooks・24 原則・`worker.md`・`worktree-audit.sh` 同梱）、`interrogate`、`no-comments`（`comment-sicko` 同梱）、`unslop`、`architect`、`arena`、`swarm`、`show-me-your-work`、`correct`、`no-prose`、`reflect`、`create-verification-skill`、`maintain-verification-skill`、`create-formal-verification-skill`、`maintain-formal-verification-skill`、`blast-radius`、`why`、`ketchup`、`figure-it-out`、`benchmark-checklist`
@@ -22,7 +22,7 @@ AI コーディングエージェント向けの個人グローバルルール�
 
 ### Antigravity（プラグイン同期）
 
-ローカルに clone したこのリポジトリを `~/.gemini/config/plugins.json` に登録することで、`rules/AGENTS.md` と `skills/` を一括でグローバル適用し、`git pull` / `git push` で GitHub と同期できます。マシン固有のルールは `~/.gemini/config/AGENTS.md` に残して併用できます。
+ローカルに clone したこのリポジトリを `~/.gemini/config/plugins.json` に登録することで、`rules/AGENTS.md`・`skills/`・`hooks.json` を一括でグローバル適用し、`git pull` / `git push` で GitHub と同期できます。マシン固有のルールは `~/.gemini/config/AGENTS.md` に残して併用できます。
 
 `~/.gemini/config/plugins.json`（`path` には `agentfiles` の親ディレクトリの絶対パスを指定）:
 
@@ -57,18 +57,22 @@ npx skills add cloudflare/skills --skill wrangler --skill workers-best-practices
 
 ## 上流同期と手元・remote 環境への追従
 
-GitHub Actions（`.github/workflows/sync-upstream.yml`）が毎日 06:00 JST（および手動実行 `workflow_dispatch`）で `pstack` と `security-audit` の上流更新を検出し、差分があれば `chore/sync-upstream` ブランチへ push してローリング Issue（1 クリック PR 作成リンク付き）を作成・更新します。`main` が最新になると該当 Issue は自動クローズされます（リポジトリの PR 作成・承認権限は不要）。
+Antigravity の `SessionStart` Hook（`hooks.json` → `scripts/session-start-check.mjs`）がセッション開始時に以下を軽量チェックし、更新が必要なときだけインライン通知します（最新なら無表示・モデルコンテキスト消費ゼロ・6 時間キャッシュ付き）。
 
-### 一括同期・検証・インストール差分チェック
+1. ローカルの `agentfiles` が `origin/main` と同期されているか（遅れていれば `git pull` を案内）
+2. `agentfiles` が最新なら、`pstack` と `security-audit` の対象ディレクトリに上流更新があるか（更新があれば `node scripts/sync-all.mjs` を案内）
+
+### 手動チェック・一括同期・インストール差分チェック
 
 ```bash
+node scripts/session-start-check.mjs --plain --no-cache
 node --test scripts/*.test.mjs
 node scripts/sync-all.mjs
 node scripts/sync-all.mjs --check
 node scripts/sync-all.mjs --diff-installed
 ```
 
-- **ローカル Antigravity（`plugins.json` 参照）**: マージ後に `git pull` で即反映されます。
+- **ローカル Antigravity（`plugins.json` 参照）**: `git pull` で即反映されます。
 - **Antigravity remote 環境（クラウド保存スキル）**: `node scripts/sync-all.mjs --diff-installed` で差分のあるスキルだけを確認し、該当スキルを `save_skill` で更新します。
 
 ### 個別同期

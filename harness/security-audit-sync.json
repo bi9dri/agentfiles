@@ -1,6 +1,7 @@
 {
   "upstream": "https://github.com/cloudflare/security-audit-skill",
   "upstreamCommit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+  "upstreamPathCommit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
   "skill": "security-audit",
   "explicitOnly": true,
   "fileCount": 59

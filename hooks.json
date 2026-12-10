@@ -1,0 +1,11 @@
+{
+  "agentfiles-sync-check": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node scripts/session-start-check.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}
