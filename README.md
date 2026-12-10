@@ -11,6 +11,8 @@ AI コーディングエージェント向けの個人グローバルルール�
 - `harness/security-audit-sync.json`: 同期済み `cloudflare/security-audit-skill` コミット・ファイル数
 - `scripts/sync-pstack.mjs`: 上流 `cursor/plugins/pstack` から選定スキルを取り込み、アダプター参照・24 原則・サブエージェント定義を同梱する同期スクリプト（`--check` 検証対応）
 - `scripts/sync-security-audit.mjs`: 上流 `cloudflare/security-audit-skill` から `security-audit` を取り込み、明示呼び出し専用（`disable-model-invocation: true`・極短 `description`）へ変換して同期するスクリプト（`--check` 検証対応）
+- `scripts/sync-all.mjs`: 全上流スキルの一括同期・検証・`~/.gemini/skills` との差分チェック（`--diff-installed`）・同期 PR 本文生成を行うオーケストレーター
+- `.github/workflows/sync-upstream.yml`: 毎日 06:00 JST に上流更新をチェックし、差分があればローリング PR（`chore/sync-upstream`）を自動作成・更新するワークフロー
 - `skills/<skill-name>/SKILL.md`: Agent Skills 標準レイアウトのスキル群
   - **自作スキル**: `deslop`（PR 前の過剰設計・制作痕跡・暗黙前提・テスト品質清掃、`pstack` の `/deslop` 枠を兼ねる）、`code-upkeep`、`deps-followup`
   - **pstack 同期スキル（20 スキル）**: `poteto-mode`（22 Playbooks・24 原則・`worker.md`・`worktree-audit.sh` 同梱）、`interrogate`、`no-comments`（`comment-sicko` 同梱）、`unslop`、`architect`、`arena`、`swarm`、`show-me-your-work`、`correct`、`no-prose`、`reflect`、`create-verification-skill`、`maintain-verification-skill`、`create-formal-verification-skill`、`maintain-formal-verification-skill`、`blast-radius`、`why`、`ketchup`、`figure-it-out`、`benchmark-checklist`
@@ -53,22 +55,25 @@ npx skills add cloudflare/skills --skill wrangler --skill workers-best-practices
 
 `rules/AGENTS.md` を利用するエージェントのグローバルルール配置先へ配置（コピーまたはシンボリックリンク）します。
 
-## pstack の上流同期と検証
+## 上流同期と手元・remote 環境への追従
+
+GitHub Actions（`.github/workflows/sync-upstream.yml`）が毎日 06:00 JST（および手動実行 `workflow_dispatch`）で `pstack` と `security-audit` の上流更新を検出し、差分があれば `chore/sync-upstream` ブランチでローリング PR を自動作成・更新します。
+
+### 一括同期・検証・インストール差分チェック
 
 ```bash
-node --test scripts/sync-pstack.test.mjs
-node scripts/sync-pstack.mjs
-node scripts/sync-pstack.mjs --check
+node --test scripts/*.test.mjs
+node scripts/sync-all.mjs
+node scripts/sync-all.mjs --check
+node scripts/sync-all.mjs --diff-installed
 ```
 
-ローカルにチェックアウト済みの `pstack` ディレクトリから同期・検証する場合は `--source <path-to-pstack>` を指定できます。
+- **ローカル Antigravity（`plugins.json` 参照）**: マージ後に `git pull` で即反映されます。
+- **Antigravity remote 環境（クラウド保存スキル）**: `node scripts/sync-all.mjs --diff-installed` で差分のあるスキルだけを確認し、該当スキルを `save_skill` で更新します。
 
-## security-audit の上流同期と検証
+### 個別同期
 
 ```bash
-node --test scripts/sync-security-audit.test.mjs
-node scripts/sync-security-audit.mjs
-node scripts/sync-security-audit.mjs --check
+node scripts/sync-pstack.mjs [--check] [--source <path-to-pstack>]
+node scripts/sync-security-audit.mjs [--check] [--source <path-to-security-audit-skill>]
 ```
-
-ローカルにチェックアウト済みの `security-audit-skill` ディレクトリから同期・検証する場合は `--source <path-to-security-audit-skill>` を指定できます。
