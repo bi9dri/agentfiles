@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 export const E2E_PACKAGE = "e2e";
+export const E2E_WEB_PACKAGE = "@e2e-dev/web";
 export const MIN_RELEASE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const VERSION_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 4000;
@@ -195,6 +196,85 @@ export async function fetchOsvForVersion(version, packageName = E2E_PACKAGE) {
   }
 }
 
+async function resolveSinglePackage({
+  packageName,
+  nowMs,
+  minReleaseAgeMs,
+  fetchVersionTimes,
+  fetchOsvVulnerabilities,
+}) {
+  const versionTimes = await fetchVersionTimes(packageName);
+  if (!versionTimes) return null;
+
+  const mature = selectMatureVersion({ versionTimes, nowMs, minReleaseAgeMs });
+  if (!mature) return null;
+
+  const vulnsResponse = (await fetchOsvVulnerabilities(mature, packageName)) ?? {};
+  return resolveSafeVersion({
+    versionTimes,
+    vulnsResponse,
+    nowMs,
+    minReleaseAgeMs,
+    packageName,
+  });
+}
+
+export async function resolveE2ePackages({
+  nowMs = Date.now(),
+  noCache = false,
+  cachePath = resolveE2eCachePath(),
+  minReleaseAgeMs = MIN_RELEASE_AGE_MS,
+  ttlMs = VERSION_CACHE_TTL_MS,
+  fetchVersionTimes = fetchNpmVersionTimes,
+  fetchOsvVulnerabilities = fetchOsvForVersion,
+} = {}) {
+  const cached = readE2eCache(cachePath);
+  if (
+    !noCache &&
+    cached?.resolved?.version &&
+    cached?.webResolved?.version &&
+    typeof cached.checkedAt === "number" &&
+    nowMs - cached.checkedAt <= ttlMs
+  ) {
+    return { cli: cached.resolved, web: cached.webResolved };
+  }
+
+  const [cli, web] = await Promise.all([
+    resolveSinglePackage({
+      packageName: E2E_PACKAGE,
+      nowMs,
+      minReleaseAgeMs,
+      fetchVersionTimes,
+      fetchOsvVulnerabilities,
+    }),
+    resolveSinglePackage({
+      packageName: E2E_WEB_PACKAGE,
+      nowMs,
+      minReleaseAgeMs,
+      fetchVersionTimes,
+      fetchOsvVulnerabilities,
+    }),
+  ]);
+
+  if (!cli || !web) {
+    if (cached?.resolved?.version && cached?.webResolved?.version) {
+      return { cli: cached.resolved, web: cached.webResolved };
+    }
+    return null;
+  }
+
+  writeE2eCache(
+    {
+      ...cached,
+      checkedAt: nowMs,
+      resolved: cli,
+      webResolved: web,
+    },
+    cachePath,
+  );
+  return { cli, web };
+}
+
 export async function resolveE2eVersion({
   nowMs = Date.now(),
   noCache = false,
@@ -214,22 +294,12 @@ export async function resolveE2eVersion({
     return cached.resolved;
   }
 
-  const versionTimes = await fetchVersionTimes(E2E_PACKAGE);
-  if (!versionTimes) {
-    return cached?.resolved ?? null;
-  }
-
-  const mature = selectMatureVersion({ versionTimes, nowMs, minReleaseAgeMs });
-  if (!mature) {
-    return cached?.resolved ?? null;
-  }
-
-  const vulnsResponse = (await fetchOsvVulnerabilities(mature, E2E_PACKAGE)) ?? {};
-  const resolved = resolveSafeVersion({
-    versionTimes,
-    vulnsResponse,
+  const resolved = await resolveSinglePackage({
+    packageName: E2E_PACKAGE,
     nowMs,
     minReleaseAgeMs,
+    fetchVersionTimes,
+    fetchOsvVulnerabilities,
   });
   if (!resolved) {
     return cached?.resolved ?? null;

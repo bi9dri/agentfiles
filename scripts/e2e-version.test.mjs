@@ -4,9 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
+  E2E_PACKAGE,
+  E2E_WEB_PACKAGE,
   MIN_RELEASE_AGE_MS,
   compareSemver,
   parseSemver,
+  resolveE2ePackages,
   resolveE2eVersion,
   resolveSafeVersion,
   selectMatureVersion,
@@ -192,6 +195,34 @@ test("resolveE2eVersion caches results within TTL and falls back to stale cache 
       fetchOsvVulnerabilities: async () => null,
     });
     assert.equal(offlineFallback?.version, "0.26.1");
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("resolveE2ePackages resolves both e2e and @e2e-dev/web with release-age policy", async () => {
+  const tempDir = mkdtempSync(join(tmpdir(), "e2e-packages-test-"));
+  const cachePath = join(tempDir, "cache.json");
+
+  try {
+    const map = {
+      [E2E_PACKAGE]: {
+        "0.26.1": new Date(NOW_MS - 10 * DAY_MS).toISOString(),
+        "0.27.0": new Date(NOW_MS - 1 * DAY_MS).toISOString(),
+      },
+      [E2E_WEB_PACKAGE]: {
+        "0.17.2": new Date(NOW_MS - 10 * DAY_MS).toISOString(),
+        "0.18.0": new Date(NOW_MS - 2 * DAY_MS).toISOString(),
+      },
+    };
+    const resolved = await resolveE2ePackages({
+      nowMs: NOW_MS,
+      cachePath,
+      fetchVersionTimes: async (pkg) => map[pkg] ?? null,
+      fetchOsvVulnerabilities: async () => ({}),
+    });
+    assert.equal(resolved?.cli?.version, "0.26.1");
+    assert.equal(resolved?.web?.version, "0.17.2");
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
