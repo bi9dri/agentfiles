@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readE2eCache, resolveE2eVersion } from "./e2e-version.mjs";
 
 export const DEFAULT_TTL_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 3500;
@@ -36,14 +37,36 @@ export async function checkUpstreamUpdates({ targets, fetchLatestCommit }) {
   return results.filter((item) => item !== null);
 }
 
-export async function runSessionCheck({ localHead, fetchRemoteHead, targets, fetchLatestCommit }) {
+export async function checkE2eUpdate({ activeVersion, resolveLatest }) {
+  if (!activeVersion || !resolveLatest) return null;
+  const resolved = await resolveLatest();
+  if (!resolved?.version || resolved.version === activeVersion) return null;
+  return {
+    currentVersion: activeVersion,
+    targetVersion: resolved.version,
+    reason: resolved.reason ?? "release-age",
+    advisories: Array.isArray(resolved.advisories) ? resolved.advisories : [],
+  };
+}
+
+export async function runSessionCheck({
+  localHead,
+  fetchRemoteHead,
+  targets,
+  fetchLatestCommit,
+  activeE2eVersion = null,
+  resolveLatestE2e = null,
+}) {
   const remoteHead = await fetchRemoteHead();
   const agentfilesStatus = checkAgentfilesStatus({ localHead, remoteHead });
   if (agentfilesStatus.synced !== true) {
-    return { agentfilesStatus, upstreamUpdates: [] };
+    return { agentfilesStatus, upstreamUpdates: [], e2eUpdate: null };
   }
-  const upstreamUpdates = await checkUpstreamUpdates({ targets, fetchLatestCommit });
-  return { agentfilesStatus, upstreamUpdates };
+  const [upstreamUpdates, e2eUpdate] = await Promise.all([
+    checkUpstreamUpdates({ targets, fetchLatestCommit }),
+    checkE2eUpdate({ activeVersion: activeE2eVersion, resolveLatest: resolveLatestE2e }),
+  ]);
+  return { agentfilesStatus, upstreamUpdates, e2eUpdate };
 }
 
 export function isCacheFresh(cache, localHead, nowMs = Date.now(), ttlMs = DEFAULT_TTL_MS) {
@@ -52,7 +75,7 @@ export function isCacheFresh(cache, localHead, nowMs = Date.now(), ttlMs = DEFAU
   return nowMs - cache.checkedAt <= ttlMs;
 }
 
-export function formatMarkdownNotice({ agentfilesStatus, upstreamUpdates }) {
+export function formatMarkdownNotice({ agentfilesStatus, upstreamUpdates, e2eUpdate = null }) {
   if (agentfilesStatus.synced === false) {
     const localShort = agentfilesStatus.localHead.slice(0, 7);
     const remoteShort = agentfilesStatus.remoteHead.slice(0, 7);
@@ -62,23 +85,42 @@ export function formatMarkdownNotice({ agentfilesStatus, upstreamUpdates }) {
     );
   }
 
-  if (upstreamUpdates.length === 0) return null;
+  const sections = [];
 
-  const lines = [
-    "> **上流スキルの更新が検出されました** (`bi9dri/agentfiles` は最新です):",
-    ...upstreamUpdates.map((u) => {
-      const cur = u.currentCommit.slice(0, 7);
-      const lat = u.latestCommit.slice(0, 7);
-      const summary = u.latestMessage ? ` — ${u.latestMessage}` : "";
-      return `> - \`${u.name}\`: \`${cur}\` → \`${lat}\`${summary}`;
-    }),
-    "> 更新するには `bi9dri/agentfiles` で `node scripts/sync-all.mjs` を実行してください。",
-  ];
-  return lines.join("\n");
+  if (upstreamUpdates.length > 0) {
+    sections.push(
+      [
+        "> **上流スキルの更新が検出されました** (`bi9dri/agentfiles` は最新です):",
+        ...upstreamUpdates.map((u) => {
+          const cur = u.currentCommit.slice(0, 7);
+          const lat = u.latestCommit.slice(0, 7);
+          const summary = u.latestMessage ? ` — ${u.latestMessage}` : "";
+          return `> - \`${u.name}\`: \`${cur}\` → \`${lat}\`${summary}`;
+        }),
+        "> 更新するには `bi9dri/agentfiles` で `node scripts/sync-all.mjs` を実行してください。",
+      ].join("\n"),
+    );
+  }
+
+  if (e2eUpdate) {
+    if (e2eUpdate.reason === "security") {
+      const advisorySuffix =
+        e2eUpdate.advisories.length > 0 ? ` (${e2eUpdate.advisories.map((id) => `\`${id}\``).join(", ")})` : "";
+      sections.push(
+        `> **e2e セキュリティアップデートあり**: \`${e2eUpdate.currentVersion}\` → \`${e2eUpdate.targetVersion}\`${advisorySuffix}。次回の \`scripts/e2e-run.mjs\` 実行時に自動適用されます。`,
+      );
+    } else {
+      sections.push(
+        `> **e2e 更新あり（7 日経過済み）**: \`${e2eUpdate.currentVersion}\` → \`${e2eUpdate.targetVersion}\`。次回の \`scripts/e2e-run.mjs\` 実行時に自動適用されます。`,
+      );
+    }
+  }
+
+  return sections.length > 0 ? sections.join("\n>\n") : null;
 }
 
-export function formatHookOutput({ agentfilesStatus, upstreamUpdates }) {
-  const markdown = formatMarkdownNotice({ agentfilesStatus, upstreamUpdates });
+export function formatHookOutput({ agentfilesStatus, upstreamUpdates, e2eUpdate = null }) {
+  const markdown = formatMarkdownNotice({ agentfilesStatus, upstreamUpdates, e2eUpdate });
   if (!markdown) return { injectSteps: [] };
   return {
     injectSteps: [
@@ -207,11 +249,14 @@ async function runCli() {
   }
 
   if (!result) {
+    const e2eCache = readE2eCache();
     result = await runSessionCheck({
       localHead,
       fetchRemoteHead: () => fetchOriginMainHead(repoDir),
       targets: resolveTargets(repoDir),
       fetchLatestCommit: fetchGithubPathLatestCommit,
+      activeE2eVersion: e2eCache?.activeVersion ?? null,
+      resolveLatestE2e: () => resolveE2eVersion({ noCache }),
     });
     if (result.agentfilesStatus.synced !== null) {
       writeCacheSafe(cachePath, { checkedAt: Date.now(), localHead, result });
