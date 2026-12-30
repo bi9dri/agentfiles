@@ -118,3 +118,40 @@ test("isCacheFresh respects TTL and localHead invalidation", () => {
   assert.equal(isCacheFresh({ checkedAt: now - 1000, localHead: "aaa" }, "bbb", now, DEFAULT_TTL_MS), false);
   assert.equal(isCacheFresh(null, "aaa", now, DEFAULT_TTL_MS), false);
 });
+
+test("runSessionCheck detects e2e release-age and security updates when activeE2eVersion is set", async () => {
+  const securityResult = await runSessionCheck({
+    localHead: "aaaaaaa",
+    fetchRemoteHead: async () => "aaaaaaa",
+    targets: [],
+    fetchLatestCommit: async () => null,
+    activeE2eVersion: "0.26.1",
+    resolveLatestE2e: async () => ({
+      version: "0.26.2",
+      reason: "security",
+      advisories: ["GHSA-test-1234"],
+    }),
+  });
+  assert.deepEqual(securityResult.e2eUpdate, {
+    currentVersion: "0.26.1",
+    targetVersion: "0.26.2",
+    reason: "security",
+    advisories: ["GHSA-test-1234"],
+  });
+
+  const secOut = formatHookOutput(securityResult);
+  assert.equal(secOut.injectSteps.length, 1);
+  assert.match(secOut.injectSteps[0].systemMessage.metadata.user_markdown, /セキュリティアップデート/);
+  assert.match(secOut.injectSteps[0].systemMessage.metadata.user_markdown, /GHSA-test-1234/);
+
+  const noActive = await runSessionCheck({
+    localHead: "aaaaaaa",
+    fetchRemoteHead: async () => "aaaaaaa",
+    targets: [],
+    fetchLatestCommit: async () => null,
+    activeE2eVersion: null,
+    resolveLatestE2e: async () => ({ version: "0.26.2", reason: "release-age", advisories: [] }),
+  });
+  assert.equal(noActive.e2eUpdate, null);
+  assert.deepEqual(formatHookOutput(noActive), { injectSteps: [] });
+});

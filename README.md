@@ -12,7 +12,8 @@ AI コーディングエージェント向けの個人グローバルルール�
 - `scripts/sync-pstack.mjs`: 上流 `cursor/plugins/pstack` から選定スキルを取り込み、アダプター参照・24 原則・サブエージェント定義を同梱する同期スクリプト（`--check` 検証対応）
 - `scripts/sync-security-audit.mjs`: 上流 `cloudflare/security-audit-skill` から `security-audit` を取り込み、明示呼び出し専用（`disable-model-invocation: true`・極短 `description`）へ変換して同期するスクリプト（`--check` 検証対応）
 - `scripts/sync-all.mjs`: 全上流スキルの一括同期・検証・`~/.gemini/skills` との差分チェック（`--diff-installed`）を行うオーケストレーター
-- `hooks.json` / `scripts/session-start-check.mjs`: Antigravity の `SessionStart` Hook。セッション開始時に `agentfiles` の `origin/main` 同期状態と、同期済みであれば `pstack` / `security-audit` の上流更新有無を軽量チェックし、更新があるときだけ `user_markdown` で通知（モデルコンテキスト消費ゼロ・6 時間キャッシュ付き）
+- `hooks.json` / `scripts/session-start-check.mjs`: Antigravity の `SessionStart` Hook。セッション開始時に `agentfiles` の `origin/main` 同期状態と、同期済みであれば `pstack` / `security-audit` の上流更新およびローカル利用中 `e2e` の更新有無を軽量チェックし、更新があるときだけ `user_markdown` で通知（モデルコンテキスト消費ゼロ・6 時間キャッシュ付き）
+- `scripts/e2e-version.mjs` / `scripts/e2e-run.mjs`: 固定バージョンをリポジトリに書かず、公開から 7 日以上経過した最新安定版（および OSV 脆弱性検出時の最小修正版）を自動解決して `E2E_TELEMETRY_DISABLED=1` 付きでローカル `e2e`（`mcp` / `session` / `explore`）を起動するラッパー
 - `skills/<skill-name>/SKILL.md`: Agent Skills 標準レイアウトのスキル群
   - **自作スキル**: `deslop`（PR 前の過剰設計・制作痕跡・暗黙前提・テスト品質清掃、`pstack` の `/deslop` 枠を兼ねる）、`code-upkeep`、`deps-followup`
   - **pstack 同期スキル（20 スキル）**: `poteto-mode`（22 Playbooks・24 原則・`worker.md`・`worktree-audit.sh` 同梱）、`interrogate`、`no-comments`（`comment-sicko` 同梱）、`unslop`、`architect`、`arena`、`swarm`、`show-me-your-work`、`correct`、`no-prose`、`reflect`、`create-verification-skill`、`maintain-verification-skill`、`create-formal-verification-skill`、`maintain-formal-verification-skill`、`blast-radius`、`why`、`ketchup`、`figure-it-out`、`benchmark-checklist`
