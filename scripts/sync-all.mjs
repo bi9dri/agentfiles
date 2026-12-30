@@ -158,8 +158,8 @@ function readJsonIfExists(filePath) {
   return existsSync(filePath) ? JSON.parse(readFileSync(filePath, "utf8")) : null;
 }
 
-function listChangedPaths(repoDir) {
-  const statusOut = execFileSync("git", ["-C", repoDir, "status", "--porcelain"], { encoding: "utf8" }).trim();
+export function listChangedPaths(repoDir) {
+  const statusOut = execFileSync("git", ["-C", repoDir, "status", "--porcelain"], { encoding: "utf8" }).trimEnd();
   if (statusOut) {
     return statusOut
       .split("\n")

@@ -234,7 +234,9 @@ export async function resolveE2ePackages({
     cached?.resolved?.version &&
     cached?.webResolved?.version &&
     typeof cached.checkedAt === "number" &&
-    nowMs - cached.checkedAt <= ttlMs
+    nowMs - cached.checkedAt <= ttlMs &&
+    typeof cached.webCheckedAt === "number" &&
+    nowMs - cached.webCheckedAt <= ttlMs
   ) {
     return { cli: cached.resolved, web: cached.webResolved };
   }
@@ -267,6 +269,7 @@ export async function resolveE2ePackages({
     {
       ...cached,
       checkedAt: nowMs,
+      webCheckedAt: nowMs,
       resolved: cli,
       webResolved: web,
     },

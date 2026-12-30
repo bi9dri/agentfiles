@@ -118,7 +118,7 @@ export function injectAdapterNotice(markdown, adapterRelativePath = ADAPTER_REL_
   if (!/^# /m.test(markdown)) {
     throw new Error("Expected SKILL.md to contain an H1 heading before injecting adapter notice.");
   }
-  return markdown.replace(/^(# .*)\n+/m, `$1\n\n${notice}\n\n`);
+  return markdown.replace(/^(# .*)(?:\n+|$)/m, `$1\n\n${notice}\n\n`);
 }
 
 export function findUncoveredCursorTerms(texts, adapterText) {

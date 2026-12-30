@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   DEFAULT_TTL_MS,
   checkAgentfilesStatus,
+  checkE2eUpdate,
   checkUpstreamUpdates,
   formatHookOutput,
   isCacheFresh,
@@ -154,4 +155,30 @@ test("runSessionCheck detects e2e release-age and security updates when activeE2
   });
   assert.equal(noActive.e2eUpdate, null);
   assert.deepEqual(formatHookOutput(noActive), { injectSteps: [] });
+});
+
+test("checkE2eUpdate ignores downgrades and equal versions using semver comparison", async () => {
+  const downgrade = await checkE2eUpdate({
+    activeVersion: "0.26.2",
+    resolveLatest: async () => ({ version: "0.26.1", reason: "release-age", advisories: [] }),
+  });
+  assert.equal(downgrade, null);
+
+  const numericDowngrade = await checkE2eUpdate({
+    activeVersion: "0.10.0",
+    resolveLatest: async () => ({ version: "0.9.0", reason: "release-age", advisories: [] }),
+  });
+  assert.equal(numericDowngrade, null);
+
+  const equal = await checkE2eUpdate({
+    activeVersion: "0.26.2",
+    resolveLatest: async () => ({ version: "0.26.2", reason: "release-age", advisories: [] }),
+  });
+  assert.equal(equal, null);
+
+  const upgrade = await checkE2eUpdate({
+    activeVersion: "0.9.0",
+    resolveLatest: async () => ({ version: "0.10.0", reason: "release-age", advisories: [] }),
+  });
+  assert.equal(upgrade?.targetVersion, "0.10.0");
 });

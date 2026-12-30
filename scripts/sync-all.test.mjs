@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { buildSyncPrBody, diffInstalledSkills, normalizeSkillMarkdown } from "./sync-all.mjs";
+import { buildSyncPrBody, diffInstalledSkills, listChangedPaths, normalizeSkillMarkdown } from "./sync-all.mjs";
 
 function writeFile(root, relPath, content, executable = false) {
   const fullPath = join(root, relPath);
@@ -87,4 +88,22 @@ test("buildSyncPrBody includes upstream commits, versions, and changed skill nam
   assert.match(body, /security-audit/);
   assert.match(body, /https:\/\/github\.com\/bi9dri\/agentfiles\/compare\/main\.\.\.chore\/sync-upstream\?expand=1/);
   assert.match(body, /sync-all\.mjs --diff-installed/);
+});
+
+test("listChangedPaths preserves full path when first porcelain line has a leading space", () => {
+  const root = mkdtempSync(join(tmpdir(), "sync-all-porcelain-"));
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: root });
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: root });
+    writeFile(root, "skills/demo/SKILL.md", "# Demo v1\n");
+    execFileSync("git", ["add", "skills/demo/SKILL.md"], { cwd: root });
+    execFileSync("git", ["commit", "-q", "-m", "init"], { cwd: root });
+    writeFile(root, "skills/demo/SKILL.md", "# Demo v2\n");
+
+    const paths = listChangedPaths(root);
+    assert.deepEqual(paths, ["skills/demo/SKILL.md"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
