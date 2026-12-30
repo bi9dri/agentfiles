@@ -227,3 +227,57 @@ test("resolveE2ePackages resolves both e2e and @e2e-dev/web with release-age pol
     rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test("resolveE2ePackages refreshes @e2e-dev/web independently when resolveE2eVersion refreshes CLI cache", async () => {
+  const tempDir = mkdtempSync(join(tmpdir(), "e2e-packages-independent-ttl-"));
+  const cachePath = join(tempDir, "cache.json");
+  const ttlMs = 60 * 60 * 1000;
+
+  try {
+    let cliVersion = "0.26.1";
+    let webVersion = "0.17.2";
+    const fetchVersionTimes = async (pkg) => {
+      if (pkg === E2E_PACKAGE) {
+        return { [cliVersion]: new Date(NOW_MS - 10 * DAY_MS).toISOString() };
+      }
+      if (pkg === E2E_WEB_PACKAGE) {
+        return { [webVersion]: new Date(NOW_MS - 10 * DAY_MS).toISOString() };
+      }
+      return null;
+    };
+
+    const initial = await resolveE2ePackages({
+      nowMs: NOW_MS,
+      ttlMs,
+      cachePath,
+      fetchVersionTimes,
+      fetchOsvVulnerabilities: async () => ({}),
+    });
+    assert.equal(initial?.cli?.version, "0.26.1");
+    assert.equal(initial?.web?.version, "0.17.2");
+
+    cliVersion = "0.26.2";
+    webVersion = "0.18.0";
+
+    const cliRefresh = await resolveE2eVersion({
+      nowMs: NOW_MS + ttlMs + 1000,
+      ttlMs,
+      cachePath,
+      fetchVersionTimes,
+      fetchOsvVulnerabilities: async () => ({}),
+    });
+    assert.equal(cliRefresh?.version, "0.26.2");
+
+    const refreshedPackages = await resolveE2ePackages({
+      nowMs: NOW_MS + ttlMs + 2000,
+      ttlMs,
+      cachePath,
+      fetchVersionTimes,
+      fetchOsvVulnerabilities: async () => ({}),
+    });
+    assert.equal(refreshedPackages?.cli?.version, "0.26.2");
+    assert.equal(refreshedPackages?.web?.version, "0.18.0");
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});

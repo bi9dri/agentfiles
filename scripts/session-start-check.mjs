@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readE2eCache, resolveE2eVersion } from "./e2e-version.mjs";
+import { compareSemver, parseSemver, readE2eCache, resolveE2eVersion } from "./e2e-version.mjs";
 
 export const DEFAULT_TTL_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 3500;
@@ -41,6 +41,13 @@ export async function checkE2eUpdate({ activeVersion, resolveLatest }) {
   if (!activeVersion || !resolveLatest) return null;
   const resolved = await resolveLatest();
   if (!resolved?.version || resolved.version === activeVersion) return null;
+  if (
+    parseSemver(resolved.version) &&
+    parseSemver(activeVersion) &&
+    compareSemver(resolved.version, activeVersion) <= 0
+  ) {
+    return null;
+  }
   return {
     currentVersion: activeVersion,
     targetVersion: resolved.version,

@@ -70,6 +70,14 @@ test("injectAdapterNotice throws when SKILL.md has no H1 heading", () => {
   assert.throws(() => injectAdapterNotice(input, "references/antigravity.md"), /H1/);
 });
 
+test("injectAdapterNotice inserts notice when H1 has no trailing newline and is idempotent", () => {
+  const input = "# Skill Title";
+  const once = injectAdapterNotice(input, "references/antigravity.md");
+  assert.match(once, /^# Skill Title\n\nIn Antigravity, read \[the Antigravity adapter\]\(references\/antigravity\.md\)/m);
+  const twice = injectAdapterNotice(once, "references/antigravity.md");
+  assert.equal(twice, once);
+});
+
 test("findUncoveredCursorTerms detects missing adapter rows", () => {
   const missing = findUncoveredCursorTerms(
     ["Use `Task` and `AskQuestion` with `environment: \"cloud\"`."],
