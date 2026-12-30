@@ -47,8 +47,9 @@ Renovate 等の自動更新ツールが開いた PR や直近マージされた�
    git -C <repo_dir> log --since="30 days ago" --oneline --grep="deps"
    ```
 2. 以下の観点で後追いが必要な箇所を抽出する:
-   - **不要になった一時的 `overrides` / `patchedDependencies` の削除**:
-     - `package.json` にセキュリティ回避や互換性回避のための一時的な `overrides`（`pnpm.overrides` 等）や `patchedDependencies` が残っている場合、直接依存のアップデートで不要になっていないか確認し、不要なら削除する。
+   - **不要になった一時的 `overrides` / `patchedDependencies` / `minimumReleaseAgeExclude` の削除**:
+     - `package.json` や `pnpm-workspace.yaml` にセキュリティ回避や互換性回避のための一時的な `overrides`（`pnpm.overrides` 等）や `patchedDependencies` が残っている場合、直接依存のアップデートで不要になっていないか確認し、不要なら削除する。
+     - `pnpm-workspace.yaml` に `minimumReleaseAgeExclude` や一時的な `minimumReleaseAge` 緩和設定が残っている場合、対象パッケージが別バージョンへ更新済み・または公開から十分な日数（7 日以上）が経過して不要になっていないか確認し、不要なら削除する。
    - **依存更新に伴う `@deprecated`・破壊的変更の解消**:
      - 直近更新されたライブラリやツールチェーンで非推奨となった設定・型・API があれば、新仕様へ移行する。
 
