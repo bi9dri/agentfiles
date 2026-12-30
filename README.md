@@ -1,31 +1,25 @@
 # agentfiles
 
-AI コーディングエージェント向けの個人グローバルルール・自作スキル・Antigravity 向け [pstack](https://github.com/cursor/plugins/tree/main/pstack) 同期構成の正本リポジトリ。
+AI コーディングエージェント向けのグローバルルール・自作スキル・Antigravity 向け上流同期構成の正本リポジトリ。
 
 ## 構成
 
-- `plugin.json`: Antigravity ネイティブプラグインのマニフェスト（`rules/AGENTS.md` と `skills/` を一括ロード）
+- `plugin.json`: Antigravity プラグインマニフェスト（`rules/AGENTS.md` と `skills/` を一括ロード）
 - `rules/AGENTS.md`: 全エージェント共通のグローバルルール
-- `harness/antigravity.md`: `pstack` スキルの Cursor 語彙を Antigravity のツール・`git worktree`・サブエージェントへ読み替えるランタイム対応表
-- `harness/pstack-sync.json`: 同期済み `pstack` バージョン・コミット・対象スキル一覧
-- `harness/security-audit-sync.json`: 同期済み `cloudflare/security-audit-skill` コミット・ファイル数
-- `scripts/sync-pstack.mjs`: 上流 `cursor/plugins/pstack` から選定スキルを取り込み、アダプター参照・24 原則・サブエージェント定義を同梱する同期スクリプト（`--check` 検証対応）
-- `scripts/sync-security-audit.mjs`: 上流 `cloudflare/security-audit-skill` から `security-audit` を取り込み、明示呼び出し専用（`disable-model-invocation: true`・極短 `description`）へ変換して同期するスクリプト（`--check` 検証対応）
-- `scripts/sync-all.mjs`: 全上流スキルの一括同期・検証・`~/.gemini/skills` との差分チェック（`--diff-installed`）を行うオーケストレーター
-- `hooks.json` / `scripts/session-start-check.mjs`: Antigravity の `SessionStart` Hook。セッション開始時に `agentfiles` の `origin/main` 同期状態と、同期済みであれば `pstack` / `security-audit` の上流更新およびローカル利用中 `e2e` の更新有無を軽量チェックし、更新があるときだけ `user_markdown` で通知（モデルコンテキスト消費ゼロ・6 時間キャッシュ付き）
-- `scripts/e2e-version.mjs` / `scripts/e2e-run.mjs`: 固定バージョンをリポジトリに書かず、公開から 7 日以上経過した最新安定版（および OSV 脆弱性検出時の最小修正版）を自動解決して `E2E_TELEMETRY_DISABLED=1` 付きでローカル `e2e`（`mcp` / `session` / `explore`）を起動するラッパー
-- `skills/<skill-name>/SKILL.md`: Agent Skills 標準レイアウトのスキル群
-  - **自作スキル**: `deslop`（PR 前の過剰設計・制作痕跡・暗黙前提・テスト品質清掃、`pstack` の `/deslop` 枠を兼ねる）、`code-upkeep`、`deps-followup`
-  - **pstack 同期スキル（20 スキル）**: `poteto-mode`（22 Playbooks・24 原則・`worker.md`・`worktree-audit.sh` 同梱）、`interrogate`、`no-comments`（`comment-sicko` 同梱）、`unslop`、`architect`、`arena`、`swarm`、`show-me-your-work`、`correct`、`no-prose`、`reflect`、`create-verification-skill`、`maintain-verification-skill`、`create-formal-verification-skill`、`maintain-formal-verification-skill`、`blast-radius`、`why`、`ketchup`、`figure-it-out`、`benchmark-checklist`
-  - **外部同期スキル（明示呼び出し専用）**: `security-audit`（[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) 由来、`disable-model-invocation: true`・テストファイル除外）
+- `harness/antigravity.md`: `pstack` スキルの Cursor 語彙を Antigravity へ読み替える対応表
+- `harness/pstack-sync.json` / `harness/security-audit-sync.json`: 上流同期のメタデータと対象スキル一覧
+- `scripts/sync-all.mjs` / `sync-pstack.mjs` / `sync-security-audit.mjs`: 上流スキルの同期・整合検証（`--check`）・`~/.gemini/skills` との差分確認（`--diff-installed`）
+- `hooks.json` / `scripts/session-start-check.mjs`: Antigravity の `SessionStart` Hook
+- `scripts/e2e-version.mjs` / `scripts/e2e-run.mjs`: 公開から 7 日以上経過した安定版（OSV 脆弱性検出時は最小修正版）を解決し、`E2E_TELEMETRY_DISABLED=1` 付きでローカル `e2e` を起動するラッパー
+- `skills/`: 自作スキル（`deslop`・`code-upkeep`・`deps-followup`）および上流同期スキル（一覧は `harness/*-sync.json` を参照）
 
 ## 導入・復元
 
 ### Antigravity（プラグイン同期）
 
-ローカルに clone したこのリポジトリを `~/.gemini/config/plugins.json` に登録することで、`rules/AGENTS.md`・`skills/`・`hooks.json` を一括でグローバル適用し、`git pull` / `git push` で GitHub と同期できます。マシン固有のルールは `~/.gemini/config/AGENTS.md` に残して併用できます。
+ローカルに clone した本リポジトリを `~/.gemini/config/plugins.json` に登録すると、`rules/AGENTS.md`・`skills/`・`hooks.json` がグローバル適用される。マシン固有ルールは `~/.gemini/config/AGENTS.md` に併用できる。
 
-`~/.gemini/config/plugins.json`（`path` には `agentfiles` の親ディレクトリの絶対パスを指定）:
+`~/.gemini/config/plugins.json`（`path` は `agentfiles` 親ディレクトリの絶対パス）:
 
 ```json
 {
@@ -38,32 +32,22 @@ AI コーディングエージェント向けの個人グローバルルール�
 }
 ```
 
-※ Windows 環境では Directory Junction (`mklink /J`) や `~/` 表記が Antigravity GUI App の Language Server に認識されないため、`plugins.json` に絶対パス（スラッシュ区切り）を記述してください。
+Windows 環境では Directory Junction (`mklink /J`) や `~/` 表記が Antigravity GUI App の Language Server に認識されないため、`plugins.json` にはスラッシュ区切りの絶対パスを記述する。
 
-### その他のエージェント（スキル単体導入）
+### その他のエージェント
 
-[skills CLI](https://github.com/vercel-labs/skills) を使ってグローバル導入します。
+[skills CLI](https://github.com/vercel-labs/skills) で導入し、`rules/AGENTS.md` は各エージェントのグローバルルール配置先へコピーまたはシンボリックリンクする。
 
 ```bash
 npx skills add bi9dri/agentfiles -g
-
 npx skills add GoogleChrome/modern-web-guidance -g
 npx skills add vercel-labs/agent-skills --skill react-best-practices -g
 npx skills add cloudflare/skills --skill wrangler --skill workers-best-practices -g
 ```
 
-### グローバルルール
+## 上流同期と環境への追従
 
-`rules/AGENTS.md` を利用するエージェントのグローバルルール配置先へ配置（コピーまたはシンボリックリンク）します。
-
-## 上流同期と手元・remote 環境への追従
-
-Antigravity の `SessionStart` Hook（`hooks.json` → `scripts/session-start-check.mjs`）がセッション開始時に以下を軽量チェックし、更新が必要なときだけインライン通知します（最新なら無表示・モデルコンテキスト消費ゼロ・6 時間キャッシュ付き）。
-
-1. ローカルの `agentfiles` が `origin/main` と同期されているか（遅れていれば `git pull` を案内）
-2. `agentfiles` が最新なら、`pstack` と `security-audit` の対象ディレクトリに上流更新があるか（更新があれば `node scripts/sync-all.mjs` を案内）
-
-### 手動チェック・一括同期・インストール差分チェック
+`SessionStart` Hook（`scripts/session-start-check.mjs`）はセッション開始時に `origin/main` との同期状態、上流スキル（`pstack`・`security-audit`）の更新、ローカル `e2e` の更新を 6 時間キャッシュ付きで軽量チェックし、更新があるときだけ `user_markdown` で通知する（モデルコンテキスト消費ゼロ）。
 
 ```bash
 node scripts/session-start-check.mjs --plain --no-cache
@@ -73,12 +57,6 @@ node scripts/sync-all.mjs --check
 node scripts/sync-all.mjs --diff-installed
 ```
 
-- **ローカル Antigravity（`plugins.json` 参照）**: `git pull` で即反映されます。
-- **Antigravity remote 環境（クラウド保存スキル）**: `node scripts/sync-all.mjs --diff-installed` で差分のあるスキルだけを確認し、該当スキルを `save_skill` で更新します。
-
-### 個別同期
-
-```bash
-node scripts/sync-pstack.mjs [--check] [--source <path-to-pstack>]
-node scripts/sync-security-audit.mjs [--check] [--source <path-to-security-audit-skill>]
-```
+- ローカル Antigravity（`plugins.json` 参照）: `git pull` で反映される。
+- Antigravity remote 環境: `node scripts/sync-all.mjs --diff-installed` で差分のあるスキルを確認し、`save_skill` で更新する。
+- 個別同期: `node scripts/sync-pstack.mjs [--check] [--source <path>]` または `node scripts/sync-security-audit.mjs [--check] [--source <path>]` を実行する。
