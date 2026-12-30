@@ -12,7 +12,7 @@ pstack skills use Cursor names. In Antigravity, read this file once per session 
 | Run another pstack skill (`/name` or `the **name** skill`) | Call `lookup_skill` (or `lookup_skills`) for installed skills. |
 | Run a principle leaf (`the **principle-<name>** skill`) | Call `get_skill_resources(name="poteto-mode", filenames=["principles/principle-<name>.md"])` (bundled inside `poteto-mode` to keep the top-level skill catalog lean). |
 | `/deslop` or `deslop` (from `cursor-team-kit`) | Call `lookup_skill(skill_name="deslop")`. This workspace ships a local `deslop` skill covering Lean, process leakage, implicit invariants, and test quality. |
-| `control-ui` (from `cursor-team-kit`) | Use Antigravity's built-in `browser` subagent (`TypeName: "browser"`, `Model: "flash"`) or the repository's Playwright / `verify-*` skill. |
+| `control-ui` (from `cursor-team-kit`) | In local development, prefer `e2e` (`e2e mcp`, `e2e session`, or `e2e explore` with `E2E_TELEMETRY_DISABLED=1`, run locally against the dev server URL without adding `e2e` to repo `package.json`), or fall back to Antigravity's built-in `browser` subagent (`TypeName: "browser"`, `Model: "flash"`) and the repository's Playwright / `verify-*` skill. |
 | `control-cli` (from `cursor-team-kit`) | Use `run_command` (with `tmux` or PTY scripts when interactive CLI/TUI driving is needed). |
 | `Grep`, `Glob` | `run_command` with `rg` / `find`. |
 

@@ -29,8 +29,18 @@
 
 ## ワークフロー・品質ゲート（pstack 連携）
 
-- 非自明な機能実装・調査・自律運用では `poteto-mode` を起点とし、PR 前は **`deslop`（過剰設計・制作痕跡・暗黙前提・テスト品質）→ `no-comments`（コメント精査）→ 必要に応じて `interrogate`（実行再現ベースの破壊テスト）** を通す。
-- `pstack` 由来のスキルに含まれる Cursor 固有語彙は、各スキル同梱の `references/antigravity.md` に従って Antigravity のツール・`git worktree` 隔離・`browser` サブエージェントへ読み替える。
+- **全作業で `poteto-mode` を常時適用**し、規模に応じて **Lite / Full** を切り替える。
+  - **Lite（局所修正・小規模変更・単純調査）**: プレイブック読込やサブエージェント起動は省略しつつ、核となる規律（ゴールと最小変更の先出し・`Laziness Protocol`・`Prove It Works`・簡潔で根拠付きの報告）を維持する。
+  - **Full（新機能・複数モジュール横断・状態遷移/設計変更・難バグ・`/poteto-mode` 明示）**: `poteto-mode` スキルを起動し、プレイブック・該当リーフ原則・各種ルーティング（`architect` / `swarm` / `interrogate` 等）に従う。
+  - **自動昇格**: Lite 作業中に同じゲートで 2 回失敗した場合（`Attack the Premise`）、または想定外に境界・データ形・状態遷移へ波及した場合は即座に Full へ切り替える。
+- **変更レイヤー別の多層検証・バグ探索**:
+  - **Tier 1（常時・全 PR/コミット前）**: 振る舞いテスト（TDD）＋ 変更対象への変異テスト ＋ `deslop` → `no-comments`。
+  - **Tier 2（該当レイヤー変更時）**: 状態遷移・整合性ロジックは **Model-Based Testing（Quint）**、パーサ・変換・計算等の純粋ロジックは **Property-Based Testing**、UI・操作フローは **ローカル `e2e`（`e2e mcp` / `e2e session`）** と既存の **Playwright（E2E/VRT）** で実機確認する。
+  - **Tier 3（大きな UI 改修・高リスク変更・難バグ）**: **`e2e explore`**（短チャーターの探索テスト）、**`interrogate`**（実行再現ベースの破壊テスト）、**`blast-radius`** を追加する。
+- **`e2e` と Playwright の棲み分け・バグ還流**:
+  - CI・機械的回帰判定は **Playwright** に統一し、**`e2e`（`e2e-inc/e2e`）はローカル開発・探索専用**とする（各リポジトリの `package.json` や CI には原則入れない）。
+  - ローカルの `e2e` や `interrogate` で発見したバグのうち回帰防止が必要なものは、原因レイヤーに応じて Unit / PBT / Quint / Playwright の機械的テストへ還流・定着させる。
+- `pstack` 由来のスキルに含まれる Cursor 固有語彙は、各スキル同梱の `references/antigravity.md` に従って Antigravity のツール・`git worktree` 隔離・ローカル UI 検証手段へ読み替える。
 
 ## 作業完了時の振り返り・改善提案
 
